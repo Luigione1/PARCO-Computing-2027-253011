@@ -5,3 +5,4 @@ out/
 results/
 .venv/
 compile_flags.txt
+todo.md
