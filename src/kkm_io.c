@@ -6,12 +6,12 @@
 #include <string.h>
 
 /* Read a points file (format and contract in kkm_io.h). */
-int read_points(const char *path, int32_t *n, int32_t *d, double **X)
+io_status_t read_points(const char *path, int32_t *n, int32_t *d, double **X)
 {
     FILE *f = fopen(path, "rb");
     if (f == NULL) {
         perror(path);
-        return -1;
+        return IO_ERR_OPEN;
     }
 
     char magic[8];
@@ -44,7 +44,9 @@ int read_points(const char *path, int32_t *n, int32_t *d, double **X)
     x = malloc(count * sizeof *x);
     if (x == NULL) {
         fprintf(stderr, "%s: cannot allocate %zu bytes\n", path, count * sizeof *x);
-        goto fail;
+        free(x);
+        fclose(f);
+        return IO_ERR_ALLOC;
     }
     if (fread(x, sizeof *x, count, f) != count) {
         fprintf(stderr, "%s: truncated data, expected %zu values\n", path, count);
@@ -55,27 +57,27 @@ int read_points(const char *path, int32_t *n, int32_t *d, double **X)
     *n = (int32_t)n64;
     *d = (int32_t)d64;
     *X = x;
-    return 0;
+    return IO_OK;
 
 fail:                               // single cleanup path; free(NULL) is a no-op
     free(x);
     fclose(f);
-    return -1;
+    return IO_ERR_READ;
 }
 
 /* Read a labels file (format and contract in kkm_io.h).
  * Empty clusters are not rejected: that is a policy of the algorithm. */
-int read_labels(const char *path, int32_t n, int32_t k, int32_t **labels)
+io_status_t read_labels(const char *path, int32_t n, int32_t k, int32_t **labels)
 {
     if (n <= 0 || k <= 0) {
         fprintf(stderr, "read_labels: invalid n=%" PRId32 " or k=%" PRId32 "\n", n, k);
-        return -1;
+        return IO_ERR_READ;
     }
 
     FILE *f = fopen(path, "rb");
     if (f == NULL) {
         perror(path);
-        return -1;
+        return IO_ERR_OPEN;
     }
 
     char magic[8];
@@ -100,7 +102,9 @@ int read_labels(const char *path, int32_t n, int32_t k, int32_t **labels)
     lab = malloc((size_t)n * sizeof *lab);
     if (lab == NULL) {
         fprintf(stderr, "%s: cannot allocate %zu bytes\n", path, (size_t)n * sizeof *lab);
-        goto fail;
+        free(lab);
+        fclose(f);
+        return IO_ERR_ALLOC;
     }
     if (fread(lab, sizeof *lab, (size_t)n, f) != (size_t)n) {
         fprintf(stderr, "%s: truncated data, expected %" PRId32 " labels\n", path, n);
@@ -117,27 +121,27 @@ int read_labels(const char *path, int32_t n, int32_t k, int32_t **labels)
 
     fclose(f);
     *labels = lab;
-    return 0;
+    return IO_OK;
 
 fail:
     free(lab);
     fclose(f);
-    return -1;
+    return IO_ERR_READ;
 }
 
 /* Write a labels file (format and contract in kkm_io.h).
  * In MPI only one rank calls it. */
-int write_labels(const char *path, int32_t n, const int32_t *labels)
+io_status_t write_labels(const char *path, int32_t n, const int32_t *labels)
 {
     if (n <= 0 || labels == NULL) {
         fprintf(stderr, "write_labels: invalid n=%" PRId32 " or NULL labels\n", n);
-        return -1;
+        return IO_ERR_WRITE;
     }
 
     FILE *f = fopen(path, "wb");
     if (f == NULL) {
         perror(path);
-        return -1;
+        return IO_ERR_OPEN;
     }
 
     uint64_t n64 = (uint64_t)n;     // the header field is 8 bytes, not 4
@@ -148,13 +152,13 @@ int write_labels(const char *path, int32_t n, const int32_t *labels)
         fprintf(stderr, "%s: write error\n", path);
         fclose(f);
         remove(path);               // no partial .lbl that looks valid
-        return -1;
+        return IO_ERR_WRITE;
     }
     // fwrite only fills a buffer: errors such as a full disk can show up here.
     if (fclose(f) != 0) {
         perror(path);
         remove(path);
-        return -1;
+        return IO_ERR_WRITE;
     }
-    return 0;
+    return IO_OK;
 }
