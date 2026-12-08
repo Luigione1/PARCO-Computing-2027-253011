@@ -1,13 +1,13 @@
-#include "kkm_io.h"
-
-#include <inttypes.h>   // PRIu64, PRId32: printf formats for uint64_t, int32_t
+#include <inttypes.h>  
 #include <stdio.h>
 #include <stdlib.h>
+#include <assert.h>
 #include <string.h>
 
+#include "kkm_io.h"
+
 /* Read a points file (format and contract in kkm_io.h). */
-io_status_t read_points(const char *path, int32_t *n, int32_t *d, double **X)
-{
+io_status_t read_points(const char *path, int32_t *n, int32_t *d, double **X) {
     FILE *f = fopen(path, "rb");
     if (f == NULL) {
         perror(path);
@@ -67,8 +67,10 @@ fail:                               // single cleanup path; free(NULL) is a no-o
 
 /* Read a labels file (format and contract in kkm_io.h).
  * Empty clusters are not rejected: that is a policy of the algorithm. */
-io_status_t read_labels(const char *path, int32_t n, int32_t k, int32_t **labels)
-{
+io_status_t read_labels(const char *path, int32_t n, int32_t k, int32_t *labels) {
+
+    assert (labels != NULL);
+
     if (n <= 0 || k <= 0) {
         fprintf(stderr, "read_labels: invalid n=%" PRId32 " or k=%" PRId32 "\n", n, k);
         return IO_ERR_READ;
@@ -82,7 +84,6 @@ io_status_t read_labels(const char *path, int32_t n, int32_t k, int32_t **labels
 
     char magic[8];
     uint64_t n64;
-    int32_t *lab = NULL;            // *labels is written only on success
 
     if (fread(magic, 1, 8, f) != 8 || memcmp(magic, "KKMLBL01", 8) != 0) {
         fprintf(stderr, "%s: not a labels file (bad magic)\n", path);
@@ -98,33 +99,23 @@ io_status_t read_labels(const char *path, int32_t n, int32_t k, int32_t **labels
         goto fail;
     }
 
-    // n <= INT32_MAX: n * 4 bytes cannot overflow size_t.
-    lab = malloc((size_t)n * sizeof *lab);
-    if (lab == NULL) {
-        fprintf(stderr, "%s: cannot allocate %zu bytes\n", path, (size_t)n * sizeof *lab);
-        free(lab);
-        fclose(f);
-        return IO_ERR_ALLOC;
-    }
-    if (fread(lab, sizeof *lab, (size_t)n, f) != (size_t)n) {
+    if (fread(labels, sizeof *labels, (size_t)n, f) != (size_t)n) {
         fprintf(stderr, "%s: truncated data, expected %" PRId32 " labels\n", path, n);
         goto fail;
     }
     // A label outside 0..k-1 would later index sizes[] and C[] out of bounds.
     for (int32_t i = 0; i < n; i++) {
-        if (lab[i] < 0 || lab[i] >= k) {
+        if (labels[i] < 0 || labels[i] >= k) {
             fprintf(stderr, "%s: label %" PRId32 " at position %" PRId32 " is outside 0..%" PRId32 "\n",
-                    path, lab[i], i, k - 1);
+                    path, labels[i], i, k - 1);
             goto fail;
         }
     }
 
     fclose(f);
-    *labels = lab;
     return IO_OK;
 
 fail:
-    free(lab);
     fclose(f);
     return IO_ERR_READ;
 }
@@ -161,4 +152,15 @@ io_status_t write_labels(const char *path, int32_t n, const int32_t *labels)
         return IO_ERR_WRITE;
     }
     return IO_OK;
+}
+
+const char *io_status_string(io_status_t status) {
+    switch(status) {
+        case IO_OK: return "IO_OK";
+        case IO_ERR_OPEN: return "IO_ERR_OPEN";
+        case IO_ERR_READ: return "IO_ERR_READ";
+        case IO_ERR_WRITE: return "IO_ERR_WRITE";
+        case IO_ERR_ALLOC: return "IO_ERR_ALLOC";
+        default: return "Unknown IO status";
+    }
 }
