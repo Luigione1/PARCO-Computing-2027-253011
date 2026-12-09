@@ -100,7 +100,7 @@ out/        final labels (.lbs)
 
 - A C11 compiler (GCC) and GNU Make. Tested with GCC 16.2 and Make 4.4 on Linux.
 - For the scripts that generate the input files: Python ≥ 3.13 with numpy and scikit-learn,
-  installed either with [`uv`](https://docs.astral.sh/uv/) (recommended) or with pip. The C
+  installed either with [`uv`](https://docs.astral.sh/uv/) or with pip. The C
   program itself does not need Python: input files can be generated on one machine and copied.
 
 ### Python setup
