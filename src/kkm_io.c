@@ -6,6 +6,10 @@
 
 #include "kkm_io.h"
 
+static const char MAGIC_POINTS[] = "KKMPNT01";
+static const char MAGIC_LABELS[] = "KKMLBL01";
+enum { MAGIC_LEN = 8 };
+
 /* Read a points file (format and contract in kkm_io.h). */
 io_status_t read_points(const char *path, int32_t *n, int32_t *d, double **X) {
     FILE *f = fopen(path, "rb");
@@ -14,14 +18,14 @@ io_status_t read_points(const char *path, int32_t *n, int32_t *d, double **X) {
         return IO_ERR_OPEN;
     }
 
-    char magic[8];
+    char magic[MAGIC_LEN];
     uint64_t n64, d64;
     size_t count;
     double *x = NULL;               // *X is written only on success
 
     // Every fread is checked: fewer elements than requested = truncated file.
     // memcmp, not strcmp: the magic has no '\0'.
-    if (fread(magic, 1, 8, f) != 8 || memcmp(magic, "KKMPNT01", 8) != 0) {
+    if (fread(magic, 1, MAGIC_LEN, f) != MAGIC_LEN || memcmp(magic, MAGIC_POINTS, MAGIC_LEN) != 0) {
         fprintf(stderr, "%s: not a points file (bad magic)\n", path);
         goto fail;
     }
@@ -82,10 +86,10 @@ io_status_t read_labels(const char *path, int32_t n, int32_t k, int32_t *labels)
         return IO_ERR_OPEN;
     }
 
-    char magic[8];
+    char magic[MAGIC_LEN];
     uint64_t n64;
 
-    if (fread(magic, 1, 8, f) != 8 || memcmp(magic, "KKMLBL01", 8) != 0) {
+    if (fread(magic, 1, MAGIC_LEN, f) != MAGIC_LEN || memcmp(magic, MAGIC_LABELS, MAGIC_LEN) != 0) {
         fprintf(stderr, "%s: not a labels file (bad magic)\n", path);
         goto fail;
     }
@@ -137,7 +141,7 @@ io_status_t write_labels(const char *path, int32_t n, const int32_t *labels)
 
     uint64_t n64 = (uint64_t)n;     // the header field is 8 bytes, not 4
 
-    if (fwrite("KKMLBL01", 1, 8, f) != 8
+    if (fwrite(MAGIC_LABELS, 1, MAGIC_LEN, f) != MAGIC_LEN
         || fwrite(&n64, sizeof n64, 1, f) != 1
         || fwrite(labels, sizeof *labels, (size_t)n, f) != (size_t)n) {
         fprintf(stderr, "%s: write error\n", path);
