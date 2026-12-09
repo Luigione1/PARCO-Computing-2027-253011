@@ -17,7 +17,7 @@ CFLAGS_REL = -O3 -g $(STD) $(WARN)
 CFLAGS_DBG = -O1 -g -fno-omit-frame-pointer $(STD) $(WARN) -fsanitize=address,undefined
 LDFLAGS_DBG = -fsanitize=address,undefined
 
-COMMON = args kkm_io kkm_utils kkm_core
+COMMON = args kkm_io kkm_utils kkm_core kernel
 SERIAL = main_serial $(COMMON)
 
 OBJ_REL = $(SERIAL:%=build/release/%.o)

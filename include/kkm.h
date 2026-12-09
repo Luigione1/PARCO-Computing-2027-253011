@@ -31,11 +31,6 @@ typedef struct kkm_state_t {
 /* Iteration order: compute_E -> compute_C -> objective -> argmin -> compute_sizes.
  * Buffers are allocated by the caller; no function below allocates. */
 
-/* Build the local rows of K (once).
- *   in : X (n x d, all points), d, gamma, cst->n, n_loc, r_0
- *   out: cst->K, cst->P */
-void compute_K (kkm_constants_t *cst, const double *X, int32_t d, real gamma);
-
 /* E = K V^T: E[i][c] = mean of K[i][j] over the j in cluster c.
  *   in : cst->K, st->labels, st->sizes
  *   out: st->E */

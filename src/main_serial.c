@@ -3,10 +3,11 @@
 #include <stdint.h>
 #include <math.h>
 
+#include "args.h"
+#include "kernel.h"
 #include "kkm.h"
 #include "kkm_io.h"
 #include "kkm_utils.h"
-#include "args.h"
 
 
 int main(int argc, char *argv[]) {
