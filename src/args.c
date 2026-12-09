@@ -57,11 +57,11 @@ void args_usage(FILE *out, const char *prog) {
     fprintf(out, 
         "usage: %s -p FILE -l FILE -k N -o FILE [-g X] [-i N]\n\n"
             "-p, --input_points FILE    path to input points (.pts)\n"
-            "-l, --input_labels FILE    path to input labels (.lbs)\n"
-            "-k, --clusters N           number of cluster (>= 2)\n"
+            "-l, --input_labels FILE    path to initial labels (.init)\n"
+            "-k, --clusters N           cluster (>= 2)\n"
             "-g, --gamma X              value of gamma, used for rbf kernel (>0, default 1.0)\n"
             "-i, --max_iter N           number of max iterations (default 100)\n"
-            "-o, --output FILE          labels are saved in this FILE\n"
+            "-o, --output FILE          path to final labels (.lbs)\n"
             "-h, --help                 print this message\n"
             , prog);
 }

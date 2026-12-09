@@ -17,7 +17,7 @@ typedef struct kkm_constants_t{
     int32_t k;       // number of clusters
     int32_t n_loc;   // rows of K owned here
     int32_t r_0;     // global index of local row 0
-    real *P;         // diag(K), n_loc (TBD: all ones for RBF)
+    real *P;         // diag(K), n_loc 
 } kkm_constants_t;
 
 /* Rewritten at every iteration. labels + sizes are the implicit V. */

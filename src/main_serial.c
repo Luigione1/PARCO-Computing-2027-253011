@@ -1,15 +1,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <math.h>
 
 #include "kkm.h"
 #include "kkm_io.h"
+#include "kkm_utils.h"
 #include "args.h"
 
 
 int main(int argc, char *argv[]) {
 
     // Initialize state and constants pointers
+
+    int ret = EXIT_FAILURE;
 
     kkm_constants_t constants = {0};
 
@@ -32,12 +36,10 @@ int main(int argc, char *argv[]) {
     constants.k = config.k;
 
 
-    // Load data
+    // Reading points
 
     int32_t d;
     double *X = NULL; // data points
-
-    
 
     io_status_t io_status;
     
@@ -51,50 +53,86 @@ int main(int argc, char *argv[]) {
     constants.n_loc = constants.n;
     constants.r_0 = 0;
 
+    // Allocate constants and state variables
+
+    if (kkm_alloc(&constants, &state) != 0) {
+        fprintf(stderr, "Error allocating kkm constants and state variables\n");
+        ret = EXIT_FAILURE;
+        goto cleanup;
+    }
+
     // Load labels
 
-    io_status = read_labels(config.in_labels, constants.n, config.k, &state.labels);
+    io_status = read_labels(config.in_labels, constants.n, config.k, state.labels);
 
     if (io_status != IO_OK) {
         fprintf(stderr, "Error reading labels file: %s\n", io_status_string(io_status));
+        ret = EXIT_FAILURE;
         goto cleanup;
     }
-
-    // Allocate P and K
-
     
     // Compute K 
 
+    compute_K (&constants, X, d, config.gamma);
 
     // Free X
-
-    // Allocate other state variables
-
-    state.sizes = malloc((size_t)constants.k * sizeof(int32_t));
-    if (state.sizes == NULL) {
-        fprintf(stderr, "sizes: cannot allocate %zu bytes\n", (size_t)constants.k * sizeof(int32_t));
-        goto cleanup;
-    }
-
-    state.E = malloc((size_t)constants.n_loc * constants.k * sizeof(real));
-    if (state.E == NULL) {
-        fprintf(stderr, "E: cannot allocate %zu bytes\n", (size_t)constants.n_loc * constants.k * sizeof(*state.E));
-        goto cleanup;
-    }
-
-    state.C = malloc((size_t)constants.k * sizeof(real));
-    if (state.C == NULL) {
-        fprintf(stderr, "C: cannot allocate %zu bytes\n", (size_t)constants.k * sizeof(real));
-        goto cleanup;
-    }
+    
+    free(X);
+    X = NULL;
 
     // Cycles 
 
+    real obj_ret;
+    real prev_obj_ret = INFINITY;
+    int32_t labels_changed;
+    int iter;
+
+    compute_sizes (&constants, &state);
+
+    for (iter = 0; iter < config.max_iter; ++iter) {
+
+        compute_E (&constants, &state);
+
+        compute_C (&constants, &state);
+
+        obj_ret = objective (&constants, &state);
+
+        if (!(obj_ret <= prev_obj_ret * (1 + 1e-12))) {
+            fprintf(stderr, "monotone objective failed at iteration %d, values : current: %.17f , previous %.17f\n", iter, obj_ret, prev_obj_ret);
+        }
+
+        prev_obj_ret = obj_ret;
+
+        labels_changed = argmin (&constants, &state);
+
+        compute_sizes (&constants, &state);
+
+        if (labels_changed == 0) {
+            break;
+        } 
+
+    }
 
     // Write output labels
 
-    // Free rest 
+    io_status = write_labels(config.out, constants.n, state.labels);
+
+    if (io_status != IO_OK) {
+        fprintf(stderr, "Error writing labels file: %s\n", io_status_string(io_status));
+        ret = EXIT_FAILURE;
+        goto cleanup;
+    }
+
+    // Free rest and return
+
+    ret = EXIT_SUCCESS;
 
 cleanup:
-    return EXIT_FAILURE;
+
+    free(X);
+    X = NULL;
+    kkm_free(&constants, &state);
+
+    return ret;
+
 }
