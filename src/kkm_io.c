@@ -142,7 +142,7 @@ io_status_t write_labels(const char *path, int32_t n, const int32_t *labels)
         || fwrite(labels, sizeof *labels, (size_t)n, f) != (size_t)n) {
         fprintf(stderr, "%s: write error\n", path);
         fclose(f);
-        remove(path);               // no partial .lbl that looks valid
+        remove(path);               // no partial .lbs that looks valid
         return IO_ERR_WRITE;
     }
     // fwrite only fills a buffer: errors such as a full disk can show up here.

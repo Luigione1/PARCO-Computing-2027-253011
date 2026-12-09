@@ -68,15 +68,90 @@ Initialization: a k-means++-style initialization or a fixed random assignment.
    formulation and Algorithm 1 for the 1D scheme; the other partitionings and the GPU parts are
    out of scope.
 
-## Repository layout (planned)
+## Repository layout
 
 ```
 include/    headers
 src/        serial, OpenMP and MPI sources (one shared copy of the numeric kernels)
-scripts/    data generation, initial labels, reference implementation, label check, job files
-results/    raw timings (CSV) and plots
+Makefile    release and debug builds
+scripts/    (planned) data generation, initial labels, reference implementation, label check, job files
+results/    (planned) raw timings (CSV) and plots
+```
+
+Generated, not tracked by git:
+
+```
+build/      object files, one folder per configuration (build/release, build/debug)
+bin/        executables
+data/       input files: points (.pts), ground truth (.true), initial labels (.init)
+out/        final labels (.lbs)
 ```
 
 ## Build and run
 
-To be completed when the serial version is in place.
+> **Status.** Skeleton only: input, allocation, the iteration loop and output are in place,
+> but the six numeric functions in `src/kkm_core.c` are still empty stubs, so the output
+> labels are equal to the initial ones.
+
+### Requirements
+
+- A C11 compiler (GCC) and GNU Make. Tested with GCC 16.2 and Make 4.4 on Linux.
+- For the input data: Python with [`uv`](https://docs.astral.sh/uv/) (numpy, scikit-learn).
+  The data scripts are not in the repository yet; they will be added under `scripts/`.
+
+### Build
+
+```sh
+make            # release: -O3 -g                       -> bin/main_serial
+make debug      # AddressSanitizer + UBSan, -O1 -g      -> bin/main_serial_dbg
+make clean      # remove build/ and bin/
+```
+
+The two configurations use separate object folders, so switching between them never mixes
+release and debug objects. Use the debug build to test any change on a small dataset; use the
+release build for timings.
+
+### Run
+
+```
+bin/main_serial -p FILE -l FILE -k N -o FILE [-g X] [-i N]
+
+  -p, --input_points FILE    input points (.pts)
+  -l, --input_labels FILE    initial labels (.init), values in 0..k-1
+  -k, --clusters N           number of clusters (>= 2)
+  -g, --gamma X              RBF kernel parameter (> 0, default 1.0)
+  -i, --max_iter N           maximum number of iterations (default 100)
+  -o, --output FILE          final labels (.lbs)
+  -h, --help                 print this message
+```
+
+Example on 2000 points on two concentric circles (`out/` must exist: the program does not
+create folders):
+
+```sh
+mkdir -p out
+bin/main_serial -p data/circles_2k.pts -l data/circles_2k.init -k 2 -g 5 -o out/serial.lbs
+```
+
+Points and labels are little-endian binary files:
+
+| File | Layout |
+|---|---|
+| points `.pts` | `"KKMPNT01"` \| `uint64 n` \| `uint64 d` \| `n*d` × `float64`, row major |
+| labels `.init`, `.lbs`, `.true` | `"KKMLBL01"` \| `uint64 n` \| `n` × `int32` |
+
+The initial labels are written once, from a fixed seed, and read by every version (serial,
+OpenMP, MPI), so all runs start from the same assignment and their outputs can be compared
+label by label.
+
+### Check
+
+With the skeleton, the output must be identical to the input labels:
+
+```sh
+cmp data/circles_2k.init out/serial.lbs && echo identical
+```
+
+Once the algorithm is implemented, the output is compared with a reference implementation and
+with the ground truth (`.true`) through the adjusted Rand index, and the OpenMP and MPI
+outputs must be identical to the serial one for the same initial labels.

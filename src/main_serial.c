@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <math.h>
 
 #include "kkm.h"
 #include "kkm_io.h"
@@ -72,6 +73,8 @@ int main(int argc, char *argv[]) {
     
     // Compute K 
 
+    compute_K (&constants, X, d, config.gamma);
+
     // Free X
     
     free(X);
@@ -79,12 +82,48 @@ int main(int argc, char *argv[]) {
 
     // Cycles 
 
+    real obj_ret;
+    real prev_obj_ret = INFINITY;
+    int32_t labels_changed;
+    int iter;
+
+    compute_sizes (&constants, &state);
+
+    for (iter = 0; iter < config.max_iter; ++iter) {
+
+        compute_E (&constants, &state);
+
+        compute_C (&constants, &state);
+
+        obj_ret = objective (&constants, &state);
+
+        if (!(obj_ret <= prev_obj_ret * (1 + 1e-12))) {
+            fprintf(stderr, "monotone objective failed at iteration %d, values : current: %.17f , previous %.17f\n", iter, obj_ret, prev_obj_ret);
+        }
+
+        prev_obj_ret = obj_ret;
+
+        labels_changed = argmin (&constants, &state);
+
+        compute_sizes (&constants, &state);
+
+        if (labels_changed == 0) {
+            break;
+        } 
+
+    }
+
     // Write output labels
 
     io_status = write_labels(config.out, constants.n, state.labels);
 
-    // Free rest 
+    if (io_status != IO_OK) {
+        fprintf(stderr, "Error writing labels file: %s\n", io_status_string(io_status));
+        ret = EXIT_FAILURE;
+        goto cleanup;
+    }
 
+    // Free rest and return
 
     ret = EXIT_SUCCESS;
 
