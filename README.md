@@ -74,7 +74,9 @@ Initialization: a k-means++-style initialization or a fixed random assignment.
 include/    headers
 src/        serial, OpenMP and MPI sources (one shared copy of the numeric kernels)
 Makefile    release and debug builds
-scripts/    (planned) data generation, initial labels, reference implementation, label check, job files
+scripts/    Python tools that generate the input files (points, ground truth, initial labels)
+pyproject.toml, uv.lock, requirements.txt
+            Python dependencies (uv project, lock file, pinned list for pip)
 results/    (planned) raw timings (CSV) and plots
 ```
 
@@ -85,6 +87,7 @@ build/      object files, one folder per configuration (build/release, build/deb
 bin/        executables
 data/       input files: points (.pts), ground truth (.true), initial labels (.init)
 out/        final labels (.lbs)
+.venv/      Python virtual environment
 ```
 
 ## Build and run
@@ -96,12 +99,35 @@ out/        final labels (.lbs)
 ### Requirements
 
 - A C11 compiler (GCC) and GNU Make. Tested with GCC 16.2 and Make 4.4 on Linux.
-- For the input data: Python with [`uv`](https://docs.astral.sh/uv/) (numpy, scikit-learn).
-  The data scripts are not in the repository yet; they will be added under `scripts/`.
+- For the scripts that generate the input files: Python ≥ 3.13 with numpy and scikit-learn,
+  installed either with [`uv`](https://docs.astral.sh/uv/) (recommended) or with pip. The C
+  program itself does not need Python: input files can be generated on one machine and copied.
+
+### Python setup
+
+With uv (uses `pyproject.toml` and the exact versions in `uv.lock`):
+
+```bash
+uv sync                                   # creates .venv/ and installs the locked versions
+uv run scripts/gen_data.py --help         # every script runs inside that environment
+```
+
+With pip (same versions, pinned in `requirements.txt`):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python3 scripts/gen_data.py --help
+```
+
+`requirements.txt` is generated from the lock file; after changing the dependencies, run
+`uv lock` and then
+`uv export --format requirements-txt --no-hashes --no-emit-project > requirements.txt`.
 
 ### Build
 
-```sh
+```bash
 make            # release: -O3 -g                       -> bin/main_serial
 make debug      # AddressSanitizer + UBSan, -O1 -g      -> bin/main_serial_dbg
 make clean      # remove build/ and bin/
@@ -125,13 +151,27 @@ bin/main_serial -p FILE -l FILE -k N -o FILE [-g X] [-i N]
   -h, --help                 print this message
 ```
 
-Example on 2000 points on two concentric circles (`out/` must exist: the program does not
-create folders):
+Example on 2000 points on two concentric circles. The input files come from the scripts
+(with pip, replace `uv run` with `python3`); `out/` must exist, the program does not create
+folders:
 
-```sh
-mkdir -p out
+```bash
+mkdir -p data out
+uv run scripts/gen_data.py --kind circles -n 2000 --factor 0.3 --seed 0 -o data/circles_2k
+uv run scripts/make_init.py data/circles_2k.pts -k 2 --seed 0 -o data/circles_2k.init
 bin/main_serial -p data/circles_2k.pts -l data/circles_2k.init -k 2 -g 5 -o out/serial.lbs
 ```
+
+| Script | Input → output |
+|---|---|
+| `gen_data.py` | `--kind circles\|moons\|blobs`, `-n`, `--seed` → `<prefix>.pts`, `<prefix>.true` |
+| `make_init.py` | `.pts`, `-k`, `--method random\|kpp`, `--seed` → `.init` (balanced random or k-means++ in kernel space) |
+
+`make_init.py --method kpp` chooses the seeds in the feature space of a kernel
+(`--kernel rbf|poly|linear`, `--gamma`, `--coef0`, `--degree`): use the same values as the
+clustering run. The file formats and the kernel definitions live in one module,
+`scripts/kkm_format.py`, imported by the scripts; a wrong, truncated or missing input file ends
+the script with a one-line error and exit code 1.
 
 Points and labels are little-endian binary files:
 
@@ -148,10 +188,10 @@ label by label.
 
 With the skeleton, the output must be identical to the input labels:
 
-```sh
+```bash
 cmp data/circles_2k.init out/serial.lbs && echo identical
 ```
 
-Once the algorithm is implemented, the output is compared with a reference implementation and
-with the ground truth (`.true`) through the adjusted Rand index, and the OpenMP and MPI
+Once the algorithm is implemented, the output is compared with a NumPy reference implementation
+and with the ground truth (`.true`) through the adjusted Rand index, and the OpenMP and MPI
 outputs must be identical to the serial one for the same initial labels.
