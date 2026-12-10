@@ -1,8 +1,10 @@
 #ifndef ARGS_H
 #define ARGS_H
 
-#include "kkm.h"
 #include <stdio.h>
+
+#include "kkm.h"
+#include "kernel.h"
 
 // Configuration for a given run of the program, parsed from command line arguments
 typedef struct {
@@ -10,8 +12,7 @@ typedef struct {
     const char *in_points;
     const char *in_labels;
     int k;
-    real gamma;
-    // kernel_t kernel; TBD
+    kernel_args_t kernel_args;
     int max_iter;
     const char *out;
 

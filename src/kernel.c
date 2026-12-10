@@ -11,12 +11,10 @@ static const char *const kernel_types[KERNEL_COUNT] = {
 };
 
 void compute_K (kkm_constants_t *cst, const double *X, int32_t d, const kernel_args_t *ker_args) {
-
+    
 }
 
 bool string_to_kernel (const char *name, kernel_type_t *kernel) {
-
-    assert (name != NULL);
 
     for (int i = 0; i < KERNEL_COUNT; ++i) {
         if (strcmp(name, kernel_types[i]) == 0) {

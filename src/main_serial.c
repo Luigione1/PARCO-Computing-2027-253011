@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <math.h>
+#include <inttypes.h>  
 
 #include "args.h"
 #include "kernel.h"
@@ -51,6 +52,12 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
+    if (config.k > constants.n) {
+        fprintf(stderr, "Number of clusters (%d) exceeds number of points (%" PRId32 ")\n", config.k, constants.n);
+        ret = EXIT_FAILURE;
+        goto cleanup;
+    }
+
     constants.n_loc = constants.n;
     constants.r_0 = 0;
 
@@ -74,7 +81,7 @@ int main(int argc, char *argv[]) {
     
     // Compute K 
 
-    compute_K (&constants, X, d, config.gamma);
+    compute_K (&constants, X, d, &config.kernel_args);
 
     // Free X
     
