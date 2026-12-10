@@ -92,9 +92,10 @@ out/        final labels (.lbs)
 
 ## Build and run
 
-> **Status.** Skeleton only: input, allocation, the iteration loop and output are in place,
-> but the six numeric functions in `src/kkm_core.c` are still empty stubs, so the output
-> labels are equal to the initial ones.
+> **Status.** Skeleton only: argument parsing (kernel selection included), input, allocation,
+> the iteration loop and output are in place, but the numeric functions are still empty stubs
+> (`compute_K` in `src/kernel.c`, the five iteration functions in `src/kkm_core.c`), so the
+> output labels are equal to the initial ones.
 
 ### Requirements
 
@@ -140,16 +141,42 @@ release build for timings.
 ### Run
 
 ```
-bin/main_serial -p FILE -l FILE -k N -o FILE [-g X] [-i N]
+bin/main_serial -p FILE -l FILE -k N -o FILE [-K linear|poly|rbf] [-g X] [-c Y] [-d Z] [-i N]
 
-  -p, --input_points FILE    input points (.pts)
-  -l, --input_labels FILE    initial labels (.init), values in 0..k-1
-  -k, --clusters N           number of clusters (>= 2)
-  -g, --gamma X              RBF kernel parameter (> 0, default 1.0)
-  -i, --max_iter N           maximum number of iterations (default 100)
-  -o, --output FILE          final labels (.lbs)
-  -h, --help                 print this message
+  -p, --input_points FILE         input points (.pts)
+  -l, --input_labels FILE         initial labels (.init), values in 0..k-1
+  -k, --clusters N                number of clusters (>= 2, <= number of points)
+  -K, --kernel linear|poly|rbf    kernel function (default rbf)
+  -g, --gamma X                   rbf and poly parameter (> 0, default 1.0)
+  -c, --coef0 Y                   poly parameter (>= 0, default 1.0)
+  -d, --degree Z                  poly degree (>= 1, default 2)
+  -i, --max_iter N                maximum number of iterations (default 100)
+  -o, --output FILE               final labels (.lbs)
+  -h, --help                      print this message
 ```
+
+| Kernel | $\kappa(x, y)$ | Parameters |
+|---|---|---|
+| `linear` | $x^\top y$ | none (equivalent to standard k-means) |
+| `poly` | $(\gamma\, x^\top y + c_0)^{\text{degree}}$ | `-g`, `-c`, `-d` |
+| `rbf` | $\exp(-\gamma \lVert x - y \rVert^2)$ | `-g` |
+
+The kernel names, formulas and defaults are the same as in `scripts/kkm_format.py`, so the C
+program and the scripts accept the same values. With `poly`, a negative `coef0` is rejected:
+$K$ would no longer be positive semidefinite, and the objective would not be guaranteed to
+decrease. Parameters that the chosen kernel does not use are ignored.
+
+Kernel references:
+
+- Definitions: Wikipedia,
+  [Polynomial kernel](https://en.wikipedia.org/wiki/Polynomial_kernel),
+  [Radial basis function kernel](https://en.wikipedia.org/wiki/Radial_basis_function_kernel),
+  [Positive-definite kernel](https://en.wikipedia.org/wiki/Positive-definite_kernel) (why
+  $K$ must be positive semidefinite). The parameter names (`gamma`, `coef0`, `degree`) follow
+  [scikit-learn's pairwise kernels](https://scikit-learn.org/stable/modules/metrics.html).
+- Popcorn (reference 2 above) builds $K$ for the polynomial and the Gaussian (RBF) kernel in its
+  equations (11) and (12); its experiments use the polynomial kernel with $\gamma = 1$,
+  $c_0 = 1$, degree 2, the defaults of `-g`, `-c` and `-d`.
 
 Example on 2000 points on two concentric circles. The input files come from the scripts
 (with pip, replace `uv run` with `python3`); `out/` must exist, the program does not create
