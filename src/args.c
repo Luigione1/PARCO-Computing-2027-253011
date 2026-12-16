@@ -117,7 +117,7 @@ args_status_t args_parse(int argc, char **argv, config_t *cfg) {
             case 'K': name = "kernel";       ok = string_to_kernel(optarg, &cfg->kernel_args.type); break;
             case 'g': name = "gamma";        ok = parse_real(optarg, &cfg->kernel_args.gamma) && cfg->kernel_args.gamma > 0; break;
             case 'c': name = "coef0";        ok = parse_real(optarg, &cfg->kernel_args.coef0); break;
-            case 'd': name = "degree";      ok = parse_int(optarg, 1, INT_MAX ,&cfg->kernel_args.degree); break;
+            case 'd': name = "degree";       ok = parse_int(optarg, 1, INT_MAX ,&cfg->kernel_args.degree); break;
             case 'i': name = "max_iter";     ok = parse_int(optarg, 1, INT_MAX, &cfg->max_iter); break;
             case 'o': name = "output";       ok = parse_str(optarg, &cfg->out); break;
             case 'h': return ARGS_HELP;

@@ -92,10 +92,11 @@ out/        final labels (.lbs)
 
 ## Build and run
 
-> **Status.** Skeleton only: argument parsing (kernel selection included), input, allocation,
-> the iteration loop and output are in place, but the numeric functions are still empty stubs
-> (`compute_K` in `src/kernel.c`, the five iteration functions in `src/kkm_core.c`), so the
-> output labels are equal to the initial ones.
+> **Status.** The serial version is complete: argument parsing (kernel selection included),
+> input, the kernel matrix (`compute_K` in `src/kernel.c`, all three kernels), the five
+> iteration functions in `src/kkm_core.c` and output. Each iteration prints the objective and
+> the number of changed labels on stdout, and a warning on stderr if the objective increases.
+> The OpenMP and MPI versions are not written yet.
 
 ### Requirements
 

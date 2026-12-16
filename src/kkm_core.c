@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <math.h>
 
 #include "kkm.h"
 
@@ -46,16 +47,72 @@ void compute_E (const kkm_constants_t *cst, kkm_state_t *st) {
 
 void compute_C (const kkm_constants_t *cst, kkm_state_t *st) {
 
+    for (int32_t c = 0; c < cst->k; ++c) {
+        st->C[(size_t)c] = 0;
+    }
+
+
+    for (int32_t i = 0; i < cst->n_loc; ++i) {
+
+        int32_t label = st->labels[cst->r_0 + i];
+
+        st->C[(size_t)label] += st->E[(size_t)i * cst->k + label];
+
+    }
+
+    for (int32_t c = 0; c < cst->k; ++c) {
+
+        if (st->sizes[c] == 0) continue;  // Division by zero
+
+        st->C[(size_t)c] /= st->sizes[c];
+    }
 }
 
 real objective (const kkm_constants_t *cst, const kkm_state_t *st) {
 
-    return 0;
+    real J = 0;
+
+    for (int32_t i = 0; i < cst->n_loc; ++i) {
+
+        J += dist(cst->P, st->E, st->C, cst->k, i, st->labels[cst->r_0 + i]);
+
+    }
+
+    return J;
+
 }
 
 int32_t argmin (const kkm_constants_t *cst, kkm_state_t *st) {
+        
+    int32_t labels_changed = 0;
 
-    return 0;
+    for (int32_t i = 0; i < cst->n_loc; ++i) {
+
+        real dist_curr = 0.0;
+        real dist_min = INFINITY;
+        int32_t prev_label = st->labels[cst->r_0 + i];
+        int32_t best_label = prev_label;
+
+        for (int32_t j = 0; j < cst->k; ++j) {
+
+            dist_curr = dist(cst->P, st->E, st->C, cst->k, i, j);
+
+            if (dist_curr < dist_min){
+                dist_min = dist_curr;
+                best_label = j;
+            }
+
+        }
+
+        if (prev_label != best_label) {
+            st->labels[cst->r_0 + i] = best_label;
+            ++labels_changed;
+        }
+
+    }
+
+    return labels_changed;
+
 }
 
 void compute_sizes(const kkm_constants_t *cst, kkm_state_t *st) {

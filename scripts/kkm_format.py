@@ -60,6 +60,21 @@ def read_points(path):
         return _read_array(f, path, "<f8", n * d, "data").reshape(n, d)
 
 
+def read_labels(path):
+    """Return the labels (.init, .lbs, .true) as an (n,) int32 array."""
+    with open(path, "rb") as f:
+
+        if _read_exact(f, path, MAGIC_LEN, "magic") != MAGIC_LABELS:
+            raise FormatError(f"{path}: not a labels file (bad magic)")
+
+        (n,) = struct.unpack("<Q", _read_exact(f, path, 8, "header"))
+
+        if n == 0:
+            raise FormatError(f"{path}: invalid size n={n}")
+
+        return _read_array(f, path, "<i4", n, "labels")
+
+
 def write_points(path, X):
 
     X = np.ascontiguousarray(X, dtype="<f8")
