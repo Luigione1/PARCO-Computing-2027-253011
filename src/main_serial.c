@@ -90,7 +90,7 @@ int main(int argc, char *argv[]) {
 
     // Cycles 
 
-    real obj_ret;
+    real obj_ret = 0;
     real prev_obj_ret = INFINITY;
     int32_t labels_changed;
     int iter;
@@ -111,14 +111,23 @@ int main(int argc, char *argv[]) {
 
         prev_obj_ret = obj_ret;
 
-        labels_changed = argmin (&constants, &state);
+        labels_changed = argmin (&constants, &state); 
 
         compute_sizes (&constants, &state);
+
+
+        fprintf(stdout, "iter: %d, objective: %.17f, labels_changed: %"PRId32"\n", iter, obj_ret, labels_changed);
 
         if (labels_changed == 0) {
             break;
         } 
 
+    }
+
+    if (iter == config.max_iter) {
+        fprintf(stdout, "kkm did not converge and stopped at max iterations (%d) with objective: %.17f\n", config.max_iter, obj_ret);
+    } else {
+        fprintf(stdout, "kkm converged after %d iteraions\n", iter);
     }
 
     // Write output labels

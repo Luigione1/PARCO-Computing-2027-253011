@@ -20,6 +20,7 @@ def main():
     ap.add_argument("-k", type=int, default=2, help="only used by blobs")
     ap.add_argument("--noise", type=float, default=0.05)
     ap.add_argument("--factor", type=float, default=0.3, help="circles: inner/outer radius")
+    ap.add_argument("--std", type=float, default=1.0, help="blobs: standard deviation of each blob")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("-o", "--out", required=True, help="prefix: writes <out>.pts and <out>.true")
     a = ap.parse_args()
@@ -29,7 +30,8 @@ def main():
     elif a.kind == "moons":
         X, y = make_moons(n_samples=a.n, noise=a.noise, random_state=a.seed)
     else:
-        X, y = make_blobs(n_samples=a.n, n_features=a.d, centers=a.k, random_state=a.seed)
+        X, y = make_blobs(n_samples=a.n, n_features=a.d, centers=a.k, cluster_std=a.std,
+                          random_state=a.seed)
 
     write_points(a.out + ".pts", X)
     write_labels(a.out + ".true", y)

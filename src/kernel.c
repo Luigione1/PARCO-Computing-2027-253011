@@ -118,7 +118,8 @@ void compute_K (kkm_constants_t *cst, const double *X, int32_t d, const kernel_a
         break;
 
         default:
-            fprintf(stderr, "placeholder\n");
+            fprintf(stderr, "Unknown kernel type, aborting\n");
+            abort();
         break;
     }
     
